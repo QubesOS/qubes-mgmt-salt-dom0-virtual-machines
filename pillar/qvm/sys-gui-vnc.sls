@@ -7,9 +7,11 @@
 # user set above.
 {% set password_hash = salt['cmd.run']("getent shadow " + user).split(":")[1] %}
 
-# Default password is set to '123456'
+# If the dom0 user has no password, lock the password in the GUI qube
+# instead of setting a well-known one. Set a dom0 password and re-apply
+# this state to be able to log in (e.g. over VNC) or unlock the screen.
 {% if password_hash == '' %}
-{% set password_hash = '$1$eByLDWM4$RgCTKI9aKAsNSbKopFSZ11' %}
+{% set password_hash = '!' %}
 {% endif %}
 
 qvm:
@@ -18,4 +20,4 @@ qvm:
         dummy-modules:
             - psu
     sys-gui-vnc-vm:
-        password-hash: {{ password_hash }}
+        password-hash: '{{ password_hash }}'
