@@ -60,26 +60,26 @@
         {{ vmname }} @tag:guivm-{{ vmname }} allow target=dom0
         {{ vmname }} {{ vmname }} allow target=dom0
 
-# GuiVM (AdminVM) with global 'ro' permissions
-{% if salt['pillar.get']('qvm:' + vmname + ':admin-global-permissions') == 'ro' %}
-{{ vmname }}-admin-global-ro:
+# GuiVM (AdminVM) with global 'ro' or 'rwx' permissions, as set in pillar;
+# entries for a value that pillar doesn't set are removed
+{% set vmname_re = vmname|regex_escape %}
+{% for permissions in ['ro', 'rwx'] %}
+{{ vmname }}-admin-global-{{ permissions }}:
+{% if salt['pillar.get']('qvm:' + vmname + ':admin-global-permissions') == permissions %}
   file.append:
-    - name: /etc/qubes/policy.d/include/admin-global-ro
+    - name: /etc/qubes/policy.d/include/admin-global-{{ permissions }}
     - text: |
         {{ vmname }} @adminvm allow target=dom0
         {{ vmname }} @tag:guivm-{{ vmname }} allow target=dom0
         {{ vmname }} {{ vmname }} allow target=dom0
+{% else %}
+  file.replace:
+    - name: /etc/qubes/policy.d/include/admin-global-{{ permissions }}
+    - pattern: '^{{ vmname_re }} (@adminvm|@tag:guivm-{{ vmname_re }}|{{ vmname_re }}) allow target=dom0$\n?'
+    - repl: ''
+    # no .bak copy: policy tools list every file in include/
+    - backup: False
 {% endif %}
-
-{% if salt['pillar.get']('qvm:' + vmname + ':admin-global-permissions') == 'rwx' %}
-# GuiVM (AdminVM) with global 'rwx' permissions
-{{ vmname }}-admin-global-rwx:
-  file.append:
-    - name: /etc/qubes/policy.d/include/admin-global-rwx
-    - text: |
-        {{ vmname }} @adminvm allow target=dom0
-        {{ vmname }} @tag:guivm-{{ vmname }} allow target=dom0
-        {{ vmname }} {{ vmname }} allow target=dom0
-{% endif %}
+{% endfor %}
 {%- endmacro %}
 
