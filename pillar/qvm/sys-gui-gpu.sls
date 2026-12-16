@@ -18,4 +18,4 @@ qvm:
         dummy-modules:
             - psu
     sys-gui-gpu-vm:
-        password-hash: {{ password_hash }}
+        password-hash: '{{ password_hash }}'
