@@ -50,6 +50,7 @@
         # TODO: find a way to avoid this one (ram, cpu usage)
         admin.vm.CurrentState               *   {{ vmname }}             dom0                             allow
 
+{% if salt['pillar.get']('qvm:' + vmname + ':admin-global-permissions') == 'rwx' %}
 # GuiVM (AdminVM) with local 'rwx' permissions
 {{ vmname }}-admin-local-rwx:
   file.append:
@@ -57,9 +58,17 @@
     - text: |
         {{ vmname }} @tag:guivm-{{ vmname }} allow target=dom0
         {{ vmname }} {{ vmname }} allow target=dom0
+{% endif %}
 
 # GuiVM (AdminVM) with global 'ro' permissions
 {% if salt['pillar.get']('qvm:' + vmname + ':admin-global-permissions') == 'ro' %}
+{{ vmname }}-admin-local-ro:
+  file.append:
+    - name: /etc/qubes/policy.d/include/admin-local-ro
+    - text: |
+        {{ vmname }} @tag:guivm-{{ vmname }} allow target=dom0
+        {{ vmname }} {{ vmname }} allow target=dom0
+
 {{ vmname }}-admin-global-ro:
   file.append:
     - name: /etc/qubes/policy.d/include/admin-global-ro
